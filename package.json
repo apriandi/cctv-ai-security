@@ -1,0 +1,109 @@
+{
+  "name": "sentinel-cctv-ai",
+  "version": "1.0.0",
+  "main": "desktop/main.js",
+  "bin": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "stop": "node stop-server.js",
+    "icon": "node tools/make-icon.js",
+    "desktop": "node scripts/run-desktop.js",
+    "build": "electron-builder --win",
+    "dist": "electron-builder --win",
+    "dist:dir": "electron-builder --win --dir",
+    "build:exe": "npx @yao-pkg/pkg server.js --targets node22-win-x64 --output Sentinel-CCTV-AI.exe && node scripts/create-shortcut.js Sentinel-CCTV-AI.exe"
+  },
+  "dependencies": {
+    "@tensorflow-models/coco-ssd": "^2.2.3",
+    "@tensorflow-models/mobilenet": "^2.1.1",
+    "@tensorflow/tfjs": "^4.22.0",
+    "async-function": "^1.0.0",
+    "async-generator-function": "^1.0.0",
+    "axios": "^1.7.7",
+    "express": "^5.3.0",
+    "face-api.js": "^0.22.2",
+    "ffmpeg-static": "^5.2.0",
+    "generator-function": "^2.0.1",
+    "heic2any": "^0.0.4",
+    "hls.js": "^1.5.17",
+    "libheif-js": "^1.23.7",
+    "multer": "^2.5.0",
+    "nodemailer": "^11.4.1",
+    "onnxruntime-web": "^1.30.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "rcedit": "^5.0.2"
+  },
+  "pkg": {
+    "assets": [
+      "public/*.html",
+      "public/*.js",
+      "public/img/**/*",
+      "public/libs/**/*",
+      "public/models/**/*",
+      "node_modules/face-api.js/dist/face-api.min.js",
+      "node_modules/@tensorflow/tfjs/dist/tf.min.js",
+      "node_modules/@tensorflow-models/coco-ssd/dist/coco-ssd.min.js",
+      "node_modules/@tensorflow-models/mobilenet/dist/mobilenet.min.js",
+      "node_modules/hls.js/dist/hls.min.js",
+      "node_modules/ffmpeg-static/**/*"
+    ],
+    "targets": [
+      "node22-win-x64"
+    ]
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true,
+    "core-js@3.29.1": true,
+    "protobufjs@7.6.6": true
+  },
+  "overrides": {
+    "node-fetch": "2.6.13"
+  },
+  "build": {
+    "appId": "com.sentinelcctv.app",
+    "productName": "Sentinel CCTV AI",
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "files": [
+      "desktop/**/*",
+      "server.js",
+      "setup-models.js",
+      "auto-restart.js",
+      "public/**/*.html",
+      "public/**/*.js",
+      "public/img/**/*",
+      "public/libs/**/*",
+      "public/models/**/*",
+      "!public/uploads/**",
+      "!public/hls/**",
+      "!public/events/**",
+      "!public/datasets/**",
+      "!backups/**",
+      "!*.log",
+      "!nul",
+      "!dist-desktop/**"
+    ],
+    "extraResources": [
+      {
+        "from": "yt-dlp.exe",
+        "to": "yt-dlp.exe"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sentinel CCTV AI"
+    }
+  }
+}

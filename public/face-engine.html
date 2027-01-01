@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Isolated Face AI Engine</title>
+</head>
+<body>
+<script src="/libs/face-api.min.js"></script>
+<script>
+(function () {
+    let initPromise = null;
+
+    async function ensureReady() {
+        if (initPromise) return initPromise;
+        initPromise = (async () => {
+            if (faceapi.tf && typeof faceapi.tf.setBackend === 'function') {
+                try {
+                    await faceapi.tf.setBackend('webgl');
+                    await faceapi.tf.ready();
+                } catch (e) {
+                    await faceapi.tf.setBackend('cpu');
+                    await faceapi.tf.ready();
+                }
+            }
+
+            await Promise.all([
+                faceapi.nets.ssdMobilenetv1.loadFromUri('/models'),
+                faceapi.nets.tinyFaceDetector.loadFromUri('/models'),
+                faceapi.nets.faceLandmark68Net.loadFromUri('/models'),
+                faceapi.nets.faceRecognitionNet.loadFromUri('/models')
+            ]);
+
+            const backendName = (faceapi.tf && faceapi.tf.getBackend) ? faceapi.tf.getBackend() : 'default';
+            return { ready: true, backend: backendName };
+        })();
+        return initPromise;
+    }
+
+    function imageElementFromUrl(url) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Gagal memuat gambar ke FaceEngine.'));
+            img.src = url;
+        });
+    }
+
+    // 1. Audit wajah & ekstraksi descriptor untuk dataset
+    async function analyzeFacePhoto(imageUrl, origWidth, origHeight) {
+        await ensureReady();
+        const img = await imageElementFromUrl(imageUrl);
+
+        let detections = await faceapi
+            .detectAllFaces(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.50 }))
+            .withFaceLandmarks()
+            .withFaceDescriptors();
+
+        if (!detections || detections.length === 0) {
+            detections = await faceapi
+                .detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }))
+                .withFaceLandmarks()
+                .withFaceDescriptors();
+        }
+
+        if (!detections || detections.length === 0) {
+            return {
+                ok: false,
+                faceCount: 0,
+                reason: 'Wajah tidak ditemukan dalam foto. Pastikan wajah terlihat jelas menghadap kamera dan tidak tertutup masker/kacamata hitam.'
+            };
+        }
+
+        if (detections.length > 1) {
+            return {
+                ok: false,
+                faceCount: detections.length,
+                reason: `Terdeteksi ${detections.length} wajah sekaligus dalam 1 foto. Gunakan foto solo (hanya 1 orang) agar identitas tidak tertukar.`
+            };
+        }
+
+        const d = detections[0];
+        const box = d.detection.box;
+        const score = d.detection.score;
+
+        const scaleBackX = (origWidth || img.width) / img.width;
+        const scaleBackY = (origHeight || img.height) / img.height;
+        const realFaceW = Math.round(box.width * scaleBackX);
+        const realFaceH = Math.round(box.height * scaleBackY);
+
+        if (realFaceW < 80 || realFaceH < 80) {
+            return {
+                ok: false,
+                faceCount: 1,
+                faceScore: Math.round(score * 100),
+                faceSize: `${realFaceW}×${realFaceH} px`,
+                reason: `Area wajah terlalu kecil (${realFaceW}×${realFaceH} px, minimal 80×80 px). Foto diambil terlalu jauh—gunakan foto close-up atau setengah badan.`
+            };
+        }
+
+        if (score < 0.65) {
+            return {
+                ok: false,
+                faceCount: 1,
+                faceScore: Math.round(score * 100),
+                faceSize: `${realFaceW}×${realFaceH} px`,
+                reason: `Keyakinan deteksi wajah rendah (${Math.round(score * 100)}%, minimal 65%). Wajah kurang fokus atau pencahayaan tidak merata.`
+            };
+        }
+
+        const pts = d.landmarks.positions;
+        const leftEye = pts[36];
+        const rightEye = pts[45];
+        const noseTip = pts[30];
+        const eyeDist = Math.hypot(rightEye.x - leftEye.x, rightEye.y - leftEye.y) || 1;
+        const midEyeX = (leftEye.x + rightEye.x) / 2;
+        const yawRatio = Math.abs(noseTip.x - midEyeX) / eyeDist;
+
+        if (yawRatio > 0.42) {
+            return {
+                ok: false,
+                faceCount: 1,
+                faceScore: Math.round(score * 100),
+                faceSize: `${realFaceW}×${realFaceH} px`,
+                reason: `Posisi wajah terlalu menoleh ke samping (rasio kemiringan ${yawRatio.toFixed(2)}, batas maksimal 0.42). Gunakan foto menghadap depan.`
+            };
+        }
+
+        // Wajah miring: hitung ulang descriptor dari crop yang di-rotate tegak
+        // agar vektor dataset tetap akurat
+        let descriptor = Array.from(d.descriptor);
+        const lm = d.landmarks && d.landmarks.positions;
+        if (lm && lm.length > 45) {
+            const ang = Math.atan2(lm[45].y - lm[36].y, lm[45].x - lm[36].x);
+            if (Math.abs(ang) > 0.14) {
+                try {
+                    const size = Math.ceil(Math.max(box.width, box.height) * 1.7);
+                    const cx = box.x + box.width / 2;
+                    const cy = box.y + box.height / 2;
+                    const c = document.createElement('canvas');
+                    c.width = size;
+                    c.height = size;
+                    const cctx = c.getContext('2d');
+                    cctx.translate(size / 2, size / 2);
+                    cctx.rotate(-ang);
+                    cctx.drawImage(img, cx - size / 2, cy - size / 2, size, size, -size / 2, -size / 2, size, size);
+                    const uprightImg = await imageElementFromUrl(c.toDataURL('image/jpeg', 0.92));
+                    const ud = await faceapi
+                        .detectSingleFace(uprightImg, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.25 }))
+                        .withFaceLandmarks()
+                        .withFaceDescriptor();
+                    if (ud) descriptor = Array.from(ud.descriptor);
+                } catch (e) { /* pakai descriptor asli */ }
+            }
+        }
+
+        return {
+            ok: true,
+            faceCount: 1,
+            faceScore: Math.round(score * 100),
+            faceSize: `${realFaceW}×${realFaceH} px`,
+            yawRatio: Number(yawRatio.toFixed(2)),
+            descriptor
+        };
+    }
+
+    function boostContrastCanvas(img) {
+        const c = document.createElement('canvas');
+        c.width = img.width || img.naturalWidth;
+        c.height = img.height || img.naturalHeight;
+        const cx = c.getContext('2d');
+        cx.filter = 'contrast(1.5) brightness(1.15) saturate(0.8)';
+        cx.drawImage(img, 0, 0, c.width, c.height);
+        cx.filter = 'none';
+        return c;
+    }
+
+    // 2. Deteksi kandidat wajah pada potongan kepala (diperketat agar objek/wajah buram tidak memicu salah kenal)
+    async function detectFacesInCrop(cropUrl) {
+        await ensureReady();
+        const img = await imageElementFromUrl(cropUrl);
+
+        let dets = await faceapi
+            .detectAllFaces(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 }))
+            .withFaceLandmarks()
+            .withFaceDescriptors();
+
+        if (!dets || dets.length === 0) {
+            dets = await faceapi
+                .detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.40 }))
+                .withFaceLandmarks()
+                .withFaceDescriptors();
+        }
+
+        // Pass khusus wajah blur/CCTV: kontras dinaikkan + threshold longgar
+        if (!dets || dets.length === 0) {
+            const boosted = boostContrastCanvas(img);
+            dets = await faceapi
+                .detectAllFaces(boosted, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.30 }))
+                .withFaceLandmarks()
+                .withFaceDescriptors();
+        }
+
+        return (dets || []).map(d => ({
+            score: d.detection.score,
+            box: {
+                x: d.detection.box.x,
+                y: d.detection.box.y,
+                width: d.detection.box.width,
+                height: d.detection.box.height
+            },
+            landmarks: d.landmarks ? {
+                leftEye: { x: d.landmarks.positions[36].x, y: d.landmarks.positions[36].y },
+                rightEye: { x: d.landmarks.positions[45].x, y: d.landmarks.positions[45].y }
+            } : null,
+            descriptor: Array.from(d.descriptor)
+        }));
+    }
+
+    // 3. Deteksi wajah layar penuh
+    async function detectFacesInFrame(imageUrl) {
+        await ensureReady();
+        const img = await imageElementFromUrl(imageUrl);
+
+        let dets = await faceapi
+            .detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.42 }))
+            .withFaceLandmarks()
+            .withFaceDescriptors();
+
+        if (!dets || dets.length === 0) {
+            dets = await faceapi
+                .detectAllFaces(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 }))
+                .withFaceLandmarks()
+                .withFaceDescriptors();
+        }
+
+        // Pass khusus wajah blur/CCTV: kontras dinaikkan + input lebih besar
+        if (!dets || dets.length === 0) {
+            const boosted = boostContrastCanvas(img);
+            dets = await faceapi
+                .detectAllFaces(boosted, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.32 }))
+                .withFaceLandmarks()
+                .withFaceDescriptors();
+        }
+
+        return (dets || []).map(d => ({
+            score: d.detection.score,
+            box: {
+                x: d.detection.box.x,
+                y: d.detection.box.y,
+                width: d.detection.box.width,
+                height: d.detection.box.height
+            },
+            landmarks: d.landmarks ? {
+                leftEye: { x: d.landmarks.positions[36].x, y: d.landmarks.positions[36].y },
+                rightEye: { x: d.landmarks.positions[45].x, y: d.landmarks.positions[45].y }
+            } : null,
+            descriptor: Array.from(d.descriptor)
+        }));
+    }
+
+    // 4. Descriptor untuk satu wajah pada gambar yang sudah di-rotate tegak
+    //    (dipakai untuk wajah miring agar descriptor lebih akurat)
+    async function getSingleFaceDescriptor(imageUrl) {
+        await ensureReady();
+        const img = await imageElementFromUrl(imageUrl);
+        const det = await faceapi
+            .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.25 }))
+            .withFaceLandmarks()
+            .withFaceDescriptor();
+        if (!det) return null;
+        return {
+            score: det.detection.score,
+            box: {
+                x: det.detection.box.x,
+                y: det.detection.box.y,
+                width: det.detection.box.width,
+                height: det.detection.box.height
+            },
+            descriptor: Array.from(det.descriptor)
+        };
+    }
+
+    window.FaceEngineAPI = {
+        ensureReady,
+        analyzeFacePhoto,
+        detectFacesInCrop,
+        detectFacesInFrame,
+        getSingleFaceDescriptor
+    };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel CCTV AI — AI Camera Security & Recognition</title>
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('ai_cctv_theme_v1') || 'midnight';
+                var l = localStorage.getItem('ai_cctv_layout_v1') || 'default';
+                if (t !== 'midnight') document.documentElement.classList.add('theme-' + t);
+                if (l !== 'default') document.documentElement.classList.add('layout-' + l);
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 16px; }
+        header {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            background: var(--card); padding: 14px 20px; border-radius: 10px; margin-bottom: 12px;
+            border: 1px solid var(--border); gap: 10px;
+        }
+        header h1 { font-size: 18px; color: var(--accent); }
+        .header-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        #status, #guardStatePill {
+            font-size: 12.5px; font-weight: 700; background: var(--bg); padding: 6px 12px;
+            border-radius: 6px; border: 1px solid var(--border); color: var(--warn);
+        }
+        #systemReadyBanner {
+            display: none; background: rgba(16, 185, 129, 0.16); border: 1px solid #10b981;
+            color: var(--success); padding: 10px 16px; border-radius: 8px; margin-bottom: 14px;
+            font-size: 13px; font-weight: 600; justify-content: space-between; align-items: center;
+        }
+        .layout { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; }
+        @media (max-width: 1024px) { .layout { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+            padding: 16px; margin-bottom: 16px;
+        }
+        .card h2 { font-size: 15px; color: var(--text); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+        .tab-btn {
+            background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+            padding: 7px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+        }
+        .tab-btn.active { background: var(--btn); color: #fff; border-color: var(--btn); }
+        .panel { display: none; margin-bottom: 12px; }
+        .panel.active { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .camera-profile-bar {
+            width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+            background: var(--bg); border: 1px solid var(--border); padding: 8px 10px; border-radius: 8px; margin-bottom: 2px;
+        }
+        .dvr-builder-box {
+            width: 100%; background: var(--bg); border: 1px solid var(--border);
+            padding: 10px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .dvr-builder-row {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%;
+        }
+        .dvr-builder-hint {
+            font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between;
+            flex-wrap: wrap; gap: 6px; border-top: 1px dashed var(--border); padding-top: 6px;
+        }
+        input[type="text"], input[type="number"], input[type="password"], input[type="time"], select, input[type="file"] {
+            background: var(--bg); color: var(--text); border: 1px solid var(--border2);
+            padding: 8px 10px; border-radius: 6px; font-size: 13px; flex: 1; min-width: 120px;
+        }
+        .dvr-builder-box input, .dvr-builder-box select {
+            background: var(--card);
+        }
+        button {
+            background: var(--btn); color: #fff; border: none; padding: 8px 14px;
+            border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+        }
+        button:hover { background: var(--btn); }
+        button:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-success { background: #059669; }
+        .btn-success:hover { background: #047857; }
+        .btn-secondary { background: var(--border2); }
+        .btn-warning { background: #d97706; }
+        .video-wrapper {
+            position: relative; width: 100%; background: #000; border-radius: 8px;
+            overflow: hidden; min-height: 360px; display: flex; align-items: center; justify-content: center;
+        }
+        video { width: 100%; height: auto; max-height: 520px; display: block; object-fit: fill; }
+        .video-wrapper canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+        #recIndicator {
+            display: none; position: absolute; top: 12px; right: 12px; z-index: 20;
+            background: rgba(220, 38, 38, 0.9); color: #fff; font-size: 11px; font-weight: 700;
+            padding: 4px 10px; border-radius: 999px; letter-spacing: 0.5px;
+        }
+        .toolbar {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+            margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12.5px;
+        }
+        .control-strip {
+            margin-top: 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12.5px;
+        }
+        .control-strip input[type="range"] {
+            flex: 1; min-width: 120px; accent-color: var(--accent); cursor: pointer;
+        }
+        .control-strip input[type="number"] {
+            width: 64px; min-width: 64px; flex: 0 0 64px; text-align: center; font-weight: 700;
+            padding: 5px 6px; color: var(--accent);
+        }
+        .sim-mode-pill {
+            padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+            background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+        .progress-wrap { width: 100%; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-top: 8px; display: none; }
+        .progress-fill { height: 100%; width: 0%; background: #10b981; transition: width 0.25s ease; }
+        #taskProgressFill.indeterminate { width: 40% !important; animation: taskSlide 1.1s ease-in-out infinite; }
+        @keyframes taskSlide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+
+        .spinner {
+            width: 16px; height: 16px; border: 2.5px solid var(--border); border-top-color: var(--accent);
+            border-radius: 50%; animation: spin 0.75s linear infinite; display: inline-block; flex-shrink: 0;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .dataset-progress-box {
+            margin-top: 10px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 8px; padding: 10px 12px; display: none;
+        }
+        .dataset-banner {
+            margin-top: 10px; padding: 9px 12px; border-radius: 6px; font-size: 12px;
+            font-weight: 600; display: none; line-height: 1.45;
+        }
+        .dataset-banner.success { background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: var(--success); }
+        .dataset-banner.warning { background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: var(--warn); }
+        .dataset-banner.error { background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: var(--danger); }
+        .folder-info-box {
+            margin-top: 8px; padding: 8px 10px; background: var(--bg); border: 1px dashed var(--border2);
+            border-radius: 6px; font-size: 11.5px; color: var(--subtle); line-height: 1.5; word-break: break-all;
+        }
+        .quality-audit-box { margin-top: 8px; display: none; flex-direction: column; gap: 6px; }
+        .audit-item {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+            padding: 8px 10px; font-size: 11.5px; line-height: 1.45;
+        }
+        .audit-item.pass { border-left: 4px solid #10b981; }
+        .audit-item.fail { border-left: 4px solid #ef4444; }
+        .dataset-log-box {
+            margin-top: 8px; max-height: 130px; overflow-y: auto; background: var(--log-bg);
+            border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+            font-family: Consolas, monospace; font-size: 11px; color: var(--muted); line-height: 1.5;
+        }
+
+        /* ===== Dataset Accordion ===== */
+        .dataset-accordion { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .dataset-accordion details {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+            padding: 8px 10px; font-size: 12px;
+        }
+        .dataset-accordion summary {
+            cursor: pointer; color: var(--accent); font-weight: 700; list-style: none;
+            display: flex; align-items: center; gap: 6px; user-select: none;
+        }
+        .dataset-accordion summary::-webkit-details-marker { display: none; }
+        .dataset-accordion summary::before { content: '▸'; color: var(--accent); transition: transform .15s; }
+        .dataset-accordion details[open] summary::before { transform: rotate(90deg); }
+        .dataset-accordion summary:hover { background: rgba(127,127,127,0.08); border-radius: 4px; }
+        .dataset-accordion .accordion-body { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .dataset-target-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+            padding: 6px; min-width: 120px; max-width: 160px; text-align: center;
+        }
+        .dataset-target-card .target-name { font-size: 11.5px; font-weight: 700; color: var(--text); margin-bottom: 4px; word-break: break-word; }
+        .dataset-target-card .target-thumbs { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+        .dataset-target-card .target-thumbs img {
+            width: 34px; height: 34px; object-fit: cover; border-radius: 4px; cursor: pointer; background: #000;
+        }
+        .dataset-target-card .target-actions { margin-top: 4px; display: flex; justify-content: center; gap: 4px; }
+        .dataset-target-card .target-actions button { padding: 2px 6px; font-size: 10px; }
+
+        .badge-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .time-badge-card {
+            background: var(--bg); border: 1px solid var(--btn); border-radius: 8px;
+            overflow: hidden; cursor: pointer; width: 128px; transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .time-badge-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+        .time-badge-card.active { border: 2px solid #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
+        .time-badge-card img { width: 100%; height: 72px; object-fit: cover; display: block; background: #000; }
+        .time-badge-label {
+            background: var(--btn); color: #fff; font-size: 11.5px; font-weight: 700;
+            padding: 4px 6px; text-align: center;
+        }
+        .scan-preview-box {
+            display: none; margin-top: 10px; background: var(--bg); border: 1px solid var(--accent);
+            border-radius: 8px; padding: 10px; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .scan-preview-box img {
+            width: 210px; max-width: 100%; height: 125px; object-fit: cover;
+            border-radius: 6px; border: 1px solid var(--border2); cursor: pointer;
+        }
+        .mini-badge {
+            display: inline-block; background: var(--border); color: var(--accent); padding: 3px 8px;
+            border-radius: 4px; font-size: 11.5px; margin: 2px; cursor: pointer; font-weight: 600;
+        }
+        .mini-badge:hover { background: var(--btn); color: #fff; }
+        .saved-search-item {
+            background: var(--bg); padding: 9px 10px; border-radius: 6px; margin-top: 6px;
+            font-size: 12px; border: 1px solid var(--border);
+        }
+        .saved-search-header {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px;
+        }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; margin: 8px 0; }
+        .checkbox-group label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+
+        .filter-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+        .filter-pill {
+            background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+            padding: 4px 9px; border-radius: 999px; font-size: 11px; cursor: pointer; font-weight: 600;
+        }
+        .filter-pill.active { background: var(--btn); color: #fff; border-color: var(--btn); }
+
+        .events-feed { max-height: 410px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .event-card {
+            display: flex; gap: 10px; background: var(--bg); padding: 8px; border-radius: 8px;
+            border-left: 4px solid #3b82f6; align-items: center;
+        }
+        .event-card.intruder { border-left-color: #ef4444; }
+        .event-card.unknown { border-left-color: #f59e0b; }
+        .event-card.courier { border-left-color: #8b5cf6; }
+        .event-card.animal { border-left-color: #10b981; }
+        .event-card img { width: 92px; height: 64px; object-fit: cover; border-radius: 5px; cursor: pointer; }
+        .event-info { font-size: 12px; line-height: 1.45; flex: 1; }
+        .event-title { font-weight: 700; font-size: 13px; color: var(--text); }
+        .event-meta { color: var(--muted); }
+
+        details.cfg-section {
+            margin-top: 8px; font-size: 12px; background: var(--bg);
+            border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+        }
+        details.cfg-section summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+
+        #mediaModal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88);
+            align-items: center; justify-content: center; z-index: 9999; padding: 20px; flex-direction: column; gap: 10px;
+        }
+        #mediaModal img, #mediaModal video { max-width: 95%; max-height: 85vh; border-radius: 8px; border: 2px solid var(--accent); }
+
+        /* ===== Theme variables ===== */
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --border2: #475569;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --subtle: #cbd5e1;
+            --accent: #38bdf8;
+            --btn: #2563eb;
+            --btn-hover: #1d4ed8;
+            --log-bg: #020617;
+            --warn: #facc15;
+            --success: #6ee7b7;
+            --danger: #fca5a5;
+            --input-bg: var(--bg);
+        }
+
+        html.theme-light {
+            --bg: #eef2f7;
+            --card: #ffffff;
+            --border: #dbe3ec;
+            --border2: #b9c6d4;
+            --text: #0f172a;
+            --muted: #5b6b7f;
+            --subtle: #334155;
+            --accent: #0284c7;
+            --btn: #2563eb;
+            --btn-hover: #1d4ed8;
+            --log-bg: #f1f5f9;
+            --warn: #b45309;
+            --success: #047857;
+            --danger: #b91c1c;
+            --input-bg: #ffffff;
+        }
+
+        html.theme-forest {
+            --bg: #04150c;
+            --card: #0b2b18;
+            --border: #1f5138;
+            --border2: #2c6b4b;
+            --text: #ecfdf5;
+            --muted: #86c9a8;
+            --subtle: #c7f0da;
+            --accent: #34d399;
+            --btn: #059669;
+            --btn-hover: #047857;
+            --log-bg: #020d06;
+            --warn: #fcd34d;
+            --success: #6ee7b7;
+            --danger: #fca5a5;
+            --input-bg: #04150c;
+        }
+
+        html.theme-sunset {
+            --bg: #170b28;
+            --card: #241040;
+            --border: #3d2060;
+            --border2: #553084;
+            --text: #f5e9ff;
+            --muted: #c3a1e0;
+            --subtle: #e3d0f7;
+            --accent: #e879f9;
+            --btn: #9333ea;
+            --btn-hover: #7e22ce;
+            --log-bg: #0d0518;
+            --warn: #fbbf24;
+            --success: #6ee7b7;
+            --danger: #fca5a5;
+            --input-bg: #170b28;
+        }
+
+        /* input/select/textarea pakai --input-bg agar kontras di tema terang */
+        input, select, textarea { background: var(--input-bg); }
+
+        .ui-select {
+            background: var(--input-bg); color: var(--text);
+            border: 1px solid var(--border2); border-radius: 6px;
+            padding: 6px 8px; font-size: 12px; font-family: inherit;
+        }
+
+        /* ===== Layout variants ===== */
+        .layout { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: start; }
+        html.layout-wide .layout { grid-template-columns: 2.3fr 1fr; }
+        html.layout-equal .layout { grid-template-columns: 1fr 1fr; }
+        html.layout-stack .layout { grid-template-columns: 1fr; }
+        html.layout-theater .layout { grid-template-columns: 1fr; }
+        html.layout-theater .col-left { grid-column: 1 / -1; }
+        html.layout-theater .col-right { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+
+        /* ===== FAQ ===== */
+        .faq-item { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; background: var(--bg); }
+        .faq-item summary { cursor: pointer; padding: 9px 12px; font-weight: 700; font-size: 13px; color: var(--text); list-style: none; display: flex; align-items: center; gap: 8px; }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::before { content: '▸'; color: var(--accent); transition: transform .15s; }
+        .faq-item[open] summary::before { transform: rotate(90deg); }
+        .faq-item summary:hover { background: rgba(127,127,127,0.08); }
+        .faq-body { padding: 4px 12px 12px; font-size: 12.5px; color: var(--subtle); line-height: 1.6; }
+        .faq-body img { display: block; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; margin: 10px auto; background: #fff; }
+        .faq-body ol, .faq-body ul { padding-left: 18px; margin: 6px 0; }
+        .faq-body b { color: var(--text); }
+
+        /* ===== Mobile ===== */
+        @media (max-width: 1024px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            body { padding: 8px; }
+            .header { flex-direction: column; align-items: flex-start; gap: 6px; }
+            .header h1 { font-size: 16px; }
+            .header .sub { font-size: 11px; }
+            .badges { flex-wrap: wrap; }
+            .badge, .ui-select { font-size: 11px; padding: 4px 8px; }
+            .card { padding: 10px; }
+            .panel { gap: 6px; }
+            .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .tab-btn { white-space: nowrap; padding: 6px 10px; font-size: 12px; }
+            .video-wrapper { min-height: 220px; }
+            video { max-height: 320px; }
+            .time-badge-card { min-height: 140px; }
+            .control-strip, .camera-profile-bar { gap: 4px; }
+            input, select, textarea { font-size: 16px; } /* cegah auto-zoom iOS */
+        }
+    </style>
+</head>
+<body>
+
+<iframe id="faceEngineFrame" src="/face-engine.html" style="display:none;" title="Face AI Engine"></iframe>
+<iframe id="faceEngineArcFrame" src="/face-engine-arcface.html" style="display:none;" title="Face AI Engine ArcFace"></iframe>
+
+<header>
+    <h1>🛡️ Sentinel CCTV AI — AI Camera Security & Recognition (24/7)</h1>
+    <div class="header-badges">
+        <div id="guardStatePill">🔕 Mode Diam</div>
+        <div id="status">Memulai sistem AI...</div>
+        <a href="/faq.html" id="faqLink" class="ui-select" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;" title="Buka halaman Panduan & FAQ">❓ FAQ</a>
+        <select id="themeSelect" class="ui-select" title="Pilih tema tampilan">
+            <option value="midnight">🌙 Midnight</option>
+            <option value="light">☀️ Light</option>
+            <option value="forest">🌿 Forest</option>
+            <option value="sunset">🌅 Sunset</option>
+        </select>
+        <select id="layoutSelect" class="ui-select" title="Pilih layout tampilan">
+            <option value="default">▦ Standar</option>
+            <option value="wide">▭ Video Lebar</option>
+            <option value="equal">◫ Simetris</option>
+            <option value="stack">☰ Satu Kolom</option>
+            <option value="theater">🎬 Theater</option>
+        </select>
+    </div>
+</header>
+
+<div id="systemReadyBanner">
+    <span>✅ <b>SISTEM AI READY DIGUNAKAN!</b> Anti-Sleep Worker, Watchdog Reconnect, Multi-Frame Voting, Rekam Klip & Bot Telegram aktif.</span>
+    <button class="btn-secondary" style="padding:4px 10px;font-size:11px;" onclick="document.getElementById('systemReadyBanner').style.display='none'">Tutup</button>
+</div>
+
+<div id="taskProgressWrap" style="display:none;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:6px;">
+        <span id="taskProgressLabel">Memproses...</span>
+        <span class="spinner"></span>
+    </div>
+    <div class="progress-wrap" style="display:block;margin-top:0;">
+        <div class="progress-fill" id="taskProgressFill"></div>
+    </div>
+</div>
+
+<div class="layout">
+    <!-- KOLOM KIRI -->
+    <div class="col-left">
+        <div class="card">
+            <h2>1. Sumber Kamera / DVR CCTV / Video / YouTube</h2>
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="tab-cctv">CCTV / DVR (RTSP)</button>
+                <button class="tab-btn" data-tab="tab-share">Share Layar Aplikasi</button>
+                <button class="tab-btn" data-tab="tab-youtube">Link YouTube</button>
+                <button class="tab-btn" data-tab="tab-file">Upload Video MP4</button>
+                <button class="tab-btn" data-tab="tab-photo">Foto / Gambar</button>
+                <button class="tab-btn" data-tab="tab-webcam">Webcam Lokal</button>
+            </div>
+
+            <div id="tab-cctv" class="panel active">
+                <div class="camera-profile-bar">
+                    <select id="savedCameraSelect" style="max-width:210px;">
+                        <option value="">-- Kamera / Channel Tersimpan --</option>
+                    </select>
+                    <input type="text" id="cameraNameInput" placeholder="Nama Kamera (misal: DVR Ch 1 - Teras)" style="max-width:210px;">
+                    <label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;">
+                        <input type="checkbox" id="cameraAutoConnectCheck"> Auto-Connect saat dibuka
+                    </label>
+                    <button id="saveCameraBtn" class="btn-success" style="padding:6px 10px;font-size:12px;">💾 Simpan Profil</button>
+                    <button id="deleteCameraBtn" class="btn-danger" style="padding:6px 10px;font-size:12px;">🗑️</button>
+                </div>
+
+                <div class="dvr-builder-box">
+                    <div class="dvr-builder-row">
+                        <select id="dvrBrandSelect" style="min-width:195px;flex:1.4;">
+                            <option value="custom">-- Pilih Merek DVR / CCTV (Auto-URL) --</option>
+                            <option value="hikvision">Hikvision / HiLook</option>
+                            <option value="dahua">Dahua / Cooper / CP Plus</option>
+                            <option value="xmeye">Xiongmai / XMeye / DVR Umum</option>
+                            <option value="uniview">Uniview (UNV)</option>
+                            <option value="tvt">TVT / SPC / Provision-ISR</option>
+                            <option value="avtech">Avtech</option>
+                            <option value="v380">CCTV V380 / V380 Pro</option>
+                        </select>
+
+                        <select id="dvrChannelSelect" style="max-width:135px;min-width:115px;">
+                        </select>
+
+                        <select id="dvrStreamSelect" style="max-width:195px;min-width:150px;">
+                            <option value="sub">Sub-Stream (Ringan & Cepat)</option>
+                            <option value="main">Main-Stream (Resolusi HD)</option>
+                        </select>
+                    </div>
+
+                    <div class="dvr-builder-row">
+                        <input type="text" id="dvrIpInput" placeholder="IP DVR / CCTV (misal: 192.168.1.105)" style="flex:1.3;">
+                        <input type="number" id="dvrPortInput" value="554" placeholder="Port" style="max-width:85px;min-width:75px;flex:0 0 85px;">
+                        <input type="text" id="dvrUserInput" value="admin" placeholder="Username" style="max-width:120px;min-width:95px;">
+                        <div style="display:flex;gap:4px;flex:1.2;min-width:150px;">
+                            <input type="password" id="dvrPassInput" placeholder="Password DVR / CCTV">
+                            <button type="button" class="btn-secondary" style="padding:6px 9px;font-size:12px;" title="Tampilkan/Sembunyikan Password" onclick="const p=document.getElementById('dvrPassInput'); p.type = p.type==='password' ? 'text' : 'password'; this.innerText = p.type==='password' ? '👁️' : '🙈';">👁️</button>
+                        </div>
+                    </div>
+
+                    <div class="dvr-builder-hint">
+                        <span id="dvrBrandHintText">💡 Pilih <b>Merek DVR</b> &amp; <b>Channel</b> di atas untuk mengisi URL RTSP otomatis, atau tempel URL manual di bawah.</span>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:8px;">
+                    <input type="text" id="cctvUrlInput" placeholder="rtsp://admin:password@192.168.1.105:554/Streaming/Channels/102" style="flex:1;">
+                    <button type="button" id="scanCctvBtn" class="btn-secondary" style="white-space:nowrap;" title="Scan jaringan lokal untuk menemukan CCTV/DVR (ONVIF)">🔍 Scan Jaringan</button>
+                </div>
+                <div id="cctvScanStatus" style="font-size:11.5px;color:var(--muted);margin-top:4px;"></div>
+                <div id="cctvScanResults" style="display:none;margin-top:6px;max-height:180px;overflow-y:auto;"></div>
+                <button id="connectCctvBtn">Hubungkan CCTV / DVR</button>
+                <button id="stopCctvBtn" class="btn-danger" style="display:none;">Putuskan</button>
+            </div>
+
+            <div id="tab-share" class="panel">
+                <button id="startShareBtn">Mulai Share Layar Aplikasi CCTV / DVR</button>
+                <button id="stopShareBtn" class="btn-danger" style="display:none;">Stop Share</button>
+            </div>
+
+            <div id="tab-youtube" class="panel">
+                <input type="text" id="youtubeUrlInput" placeholder="https://www.youtube.com/watch?v=... atau link Live/Shorts">
+                <button id="loadYoutubeBtn">Muat Video YouTube</button>
+                <button id="stopYoutubeBtn" class="btn-danger" style="display:none;">Stop YouTube</button>
+            </div>
+
+            <div id="tab-file" class="panel">
+                <input type="file" id="videoFileInput" accept="video/*">
+                <button id="uploadVideoBtn">Muat & Putar Video</button>
+            </div>
+
+            <div id="tab-photo" class="panel">
+                <input type="file" id="photoFileInput" accept="image/*,.heic,.heif,.heics,.heifs">
+                <button id="analyzePhotoBtn">🔍 Analisis Foto</button>
+                <button id="stopPhotoBtn" class="btn-danger" style="display:none;">Hentikan</button>
+            </div>
+
+            <div id="tab-webcam" class="panel">
+                <button id="startWebcamBtn">Aktifkan Webcam</button>
+                <button id="stopWebcamBtn" class="btn-danger" style="display:none;">Matikan Webcam</button>
+            </div>
+
+            <div id="sourceLoadStatus" style="font-size:12px;color:var(--accent);margin-bottom:8px;display:none;"></div>
+
+            <div class="video-wrapper">
+                <div id="recIndicator">● REC KLIP 6s</div>
+                <div id="photoScanRing" style="display:none;position:absolute;inset:0;z-index:15;pointer-events:none;align-items:center;justify-content:center;">
+                    <div style="position:relative;width:92px;height:92px;">
+                        <svg viewBox="0 0 92 92" width="92" height="92" style="transform:rotate(-90deg);display:block;">
+                            <circle cx="46" cy="46" r="38" fill="rgba(2,6,23,0.55)" stroke="rgba(148,163,184,0.35)" stroke-width="7"/>
+                            <circle id="photoScanRingFg" cx="46" cy="46" r="38" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" stroke-dasharray="238.8" stroke-dashoffset="238.8"/>
+                        </svg>
+                        <div id="photoScanRingPct" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;text-shadow:0 1px 4px rgba(0,0,0,0.8);">0%</div>
+                    </div>
+                </div>
+                <video id="videoPlayer" controls muted playsinline></video>
+            </div>
+
+            <div class="toolbar">
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                    <input type="checkbox" id="enableZoneCheckbox" checked> Zona Penyusup
+                </label>
+                <select id="zonePositionSelect" style="max-width:175px;">
+                    <option value="center">Zona Tengah (Pintu)</option>
+                    <option value="custom">Zona Custom (Gambar Mouse)</option>
+                    <option value="full">Seluruh Layar</option>
+                    <option value="bottom">Area Bawah</option>
+                    <option value="left">Area Kiri</option>
+                    <option value="right">Area Kanan</option>
+                </select>
+                <button id="drawZoneBtn" class="btn-warning" style="padding:6px 10px;font-size:12px;">✏️ Gambar Zona di Layar</button>
+                <button id="manualSnapBtn" class="btn-secondary" style="padding:6px 10px;font-size:12px;">📸 Snapshot</button>
+            </div>
+
+            <div class="control-strip">
+                <span style="font-weight:700;white-space:nowrap;" title="Centang nama orang yang ingin dipantau. Jika tidak ada yang dicentang, semua orang dikenal dideteksi.">🎯 Target Live:</span>
+                <div id="liveSearchTargets" style="display:flex;flex-wrap:wrap;gap:8px;flex:1;align-items:center;font-size:11.5px;"></div>
+                <button type="button" id="liveSearchClearBtn" class="btn-secondary" style="padding:4px 8px;font-size:11px;" title="Hapus semua pilihan target">Reset</button>
+            </div>
+
+            <div id="imageAnalysisBox" style="display:none;margin-top:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <span style="font-size:12px;font-weight:700;color:var(--accent);">🖼️ Hasil Analisis Foto (Semua Deteksi dalam 1 Frame)</span>
+                    <button type="button" class="btn-secondary" style="padding:2px 8px;font-size:11px;" onclick="document.getElementById('imageAnalysisBox').style.display='none'">Tutup</button>
+                </div>
+                <div id="imageAnalysisImgWrap" style="position:relative;">
+                    <img id="imageAnalysisImg" src="" alt="Hasil analisis" style="width:100%;display:block;border-radius:6px;cursor:pointer;background:#000;" onclick="openPreview(this.src)">
+                    <canvas id="imageAnalysisOverlay" style="position:absolute;top:0;left:0;pointer-events:none;"></canvas>
+                </div>
+                <div id="imageAnalysisList" style="margin-top:6px;font-size:11.5px;color:var(--subtle);line-height:1.6;"></div>
+            </div>
+
+            <div class="control-strip">
+                <label for="faceSimilaritySlider" style="font-weight:700;color:var(--text);white-space:nowrap;">
+                    🎯 Min. Kemiripan (1–100):
+                </label>
+                <input type="range" id="faceSimilaritySlider" min="1" max="100" value="55">
+                <input type="number" id="faceSimilarityInput" min="1" max="100" value="55">
+                <span id="faceSimilarityHint" class="sim-mode-pill">Akurat (55%)</span>
+
+                <span style="color:var(--border2);">|</span>
+                <label for="frameVoteInput" style="font-weight:700;color:var(--text);white-space:nowrap;" title="Jumlah frame berturut-turut sebelum alarm/log disimpan">
+                    🛡️ Konfirmasi Frame:
+                </label>
+                <input type="number" id="frameVoteInput" min="1" max="8" value="3" style="width:52px;min-width:52px;flex:0 0 52px;">
+
+                <span style="color:var(--border2);">|</span>
+                <label for="faceEngineSelect" style="font-weight:700;color:var(--text);white-space:nowrap;" title="Pilih engine pengenalan wajah — setelah diganti, muat ulang halaman">
+                    🧠 Engine Wajah:
+                </label>
+                <select id="faceEngineSelect" style="max-width:230px;">
+                    <option value="faceapi">Face-API.js (ringan)</option>
+                    <option value="arcface">InsightFace ArcFace (ONNX, akurasi tinggi)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>2. Pencarian Kemunculan (Menit:Detik) pada File Video / YouTube</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" id="searchTargetFilter" placeholder="🔎 Filter nama target..." style="max-width:190px;min-width:150px;" autocomplete="off">
+                <select id="searchTargetSelect">
+                    <option value="">-- Pilih Target dari Dataset --</option>
+                </select>
+                <button id="scanVideoBtn" class="btn-success">🔍 Pindai Video</button>
+            </div>
+            <div class="progress-wrap" id="scanProgressWrap">
+                <div class="progress-fill" id="scanProgressFill"></div>
+            </div>
+            <div id="scanStatus" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+
+            <div id="scanPreviewBox" class="scan-preview-box">
+                <img id="scanPreviewImg" src="" alt="Screenshot Temuan" onclick="openPreview(this.src)">
+                <div style="font-size:12.5px;line-height:1.5;flex:1;">
+                    <div id="scanPreviewTitle" style="font-weight:700;color:var(--accent);font-size:13.5px;"></div>
+                    <div id="scanPreviewMeta" style="color:var(--subtle);"></div>
+                    <div style="color:var(--muted);font-size:11px;margin-top:4px;">Klik gambar untuk memperbesar • Video otomatis melompat ke menit tersebut</div>
+                </div>
+            </div>
+
+            <div id="scanResultsBox" style="display:none;margin-top:10px;">
+                <div class="badge-list" id="timestampList"></div>
+                <div style="margin-top:10px;display:flex;gap:8px;">
+                    <button id="saveSearchBtn" class="btn-secondary">💾 Simpan Riwayat</button>
+                    <button id="exportCsvBtn" class="btn-secondary">📄 Export CSV</button>
+                </div>
+            </div>
+            <div id="savedSearchesContainer" style="margin-top:12px;"></div>
+        </div>
+    </div>
+
+    <!-- KOLOM KANAN -->
+    <div class="col-right">
+
+        <div class="card">
+            <h2>3. Daftarkan Dataset Pengenalan AI</h2>
+            <form id="registerForm">
+                <div class="form-grid">
+                    <select name="category" id="regCategorySelect" required>
+                        <option value="people">Orang / Anggota Keluarga</option>
+                        <option value="couriers">Kurir / Ojol</option>
+                        <option value="animals">Hewan Peliharaan / Liar</option>
+                        <option value="objects">Benda / Kendaraan</option>
+                    </select>
+                    <input type="text" name="name" id="regNameInput" placeholder="Nama Target (misal: andi)" required>
+                    <input type="text" id="regGroupInput" list="datasetGroupsDatalist" placeholder="Grup (opsional, misal: Keluarga) — ketik nama baru untuk buat grup baru" style="grid-column:span 2;">
+                </div>
+                <datalist id="datasetGroupsDatalist"></datalist>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <input type="file" name="photos" id="regPhotosInput" accept="image/*,.heic,.heif,.heics,.heifs" multiple required>
+                    <button type="submit" id="regSubmitBtn">Audit & Simpan Dataset</button>
+                </div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;margin-top:6px;">
+                    <input type="checkbox" id="regAugmentCheck">
+                    🪄 Buat variasi otomatis per foto (flip, miring, rotasi, pencahayaan — offline, tanpa AI generatif)
+                    <select id="regAugmentCount" style="width:64px;padding:2px 4px;font-size:12px;">
+                        <option value="1">1</option>
+                        <option value="2" selected>2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                    variasi
+                </label>
+            </form>
+
+            <div style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
+                <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">
+                    ➕ Tambah Dataset dari Foto Grup (Banyak Wajah Sekaligus)
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <input type="file" id="groupPhotoInput" accept="image/*,.heic,.heif,.heics,.heifs">
+                    <button type="button" id="detectGroupFacesBtn" class="btn-secondary">Deteksi Wajah</button>
+                </div>
+                <div id="groupFaceStatus" style="font-size:11.5px;color:var(--muted);margin-top:6px;"></div>
+                <div id="groupFaceResults" style="display:none;margin-top:8px;"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+                    <select id="groupCategorySelect" style="max-width:220px;">
+                        <option value="people">👤 Orang / Anggota Keluarga</option>
+                        <option value="couriers">🛵 Kurir / Ojol</option>
+                        <option value="animals">🐾 Hewan Peliharaan / Liar</option>
+                        <option value="objects">📦 Benda / Kendaraan</option>
+                    </select>
+                    <input type="text" id="groupFaceGroupInput" list="datasetGroupsDatalist" placeholder="Grup (opsional)" style="max-width:180px;min-width:140px;" autocomplete="off">
+                    <button type="button" id="groupFaceVariantBtn" class="btn-secondary" style="display:none;">🪄 Buat 12 Varian/Wajah</button>
+                    <button type="button" id="saveGroupFacesBtn" class="btn-success" style="display:none;">💾 Simpan Wajah Berlabel ke Dataset</button>
+                </div>
+                <div id="groupFaceVariantResults" style="display:none;margin-top:8px;"></div>
+            </div>
+            <datalist id="peopleNamesDatalist"></datalist>
+
+            <div style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
+                <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">
+                    🪄 Buat 12 Varian Offline — Flip, Rotasi, Miring, Zoom & Cahaya (tanpa AI, tanpa biaya)
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <span style="font-size:11.5px;color:var(--muted);">Sumber = foto pertama di input foto di atas. 100% diproses di browser.</span>
+                    <button type="button" id="aiGenBtn" class="btn-secondary">🪄 Buat 12 Varian</button>
+                    <span id="aiGenSpinner" class="spinner" style="display:none;"></span>
+                </div>
+                <div id="aiGenStatus" style="font-size:11.5px;color:var(--muted);margin-top:6px;"></div>
+                <div id="aiGenWarning" style="display:none;font-size:11.5px;color:var(--warn);margin-top:4px;"></div>
+                <div id="aiGenResults" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px;"></div>
+                <button type="button" id="aiGenSaveBtn" class="btn-success" style="display:none;margin-top:8px;">💾 Simpan yang Dicentang ke Dataset</button>
+            </div>
+
+            <div id="datasetFolderInfo" class="folder-info-box">
+                📂 <b>Folder Dataset:</b> <span id="datasetBaseFolderText">Memeriksa folder penyimpanan...</span>
+            </div>
+
+            <div id="datasetProgressBox" class="dataset-progress-box">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="spinner"></span>
+                    <span id="datasetStepText" style="font-size:12px;font-weight:600;color:var(--accent);">Menyiapkan...</span>
+                </div>
+                <div class="progress-wrap" style="display:block;">
+                    <div class="progress-fill" id="datasetProgressFill"></div>
+                </div>
+            </div>
+
+            <div id="datasetResultBanner" class="dataset-banner"></div>
+            <div id="qualityAuditBox" class="quality-audit-box"></div>
+            <div id="datasetLogBox" class="dataset-log-box">Menunggu inisialisasi dataset...</div>
+            <div id="datasetSummary" style="font-size:12px;color:var(--muted);margin-top:8px;">Memuat ringkasan dataset...</div>
+        </div>
+
+        <div class="card">
+            <h2>🔄 Update Sistem AI</h2>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.6;">
+                Versi aplikasi: <b id="appVersionLabel">-</b> • Node.js: <span id="nodeVersionLabel">-</span><br>
+                Memeriksa & memperbarui dependensi mesin AI (face-api.js, COCO-SSD, MobileNet, TensorFlow.js) melalui npm.
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="checkUpdateBtn" class="btn-secondary">🔍 Cek Update</button>
+                <button id="runUpdateBtn" class="btn-primary" disabled>⬆️ Update Sekarang</button>
+                <button id="updateYtDlpBtn" class="btn-secondary" title="Perbarui binary yt-dlp — penting bila link YouTube sering gagal">🔄 Update yt-dlp</button>
+                <button id="updateModelsBtn" class="btn-secondary" title="Perbarui bobot model AI (face-api, COCO-SSD, MobileNet) — hanya file yang berubah yang diunduh ulang">🧠 Update Model AI</button>
+            </div>
+            <div id="modelInfoLabel" style="margin-top:6px;font-size:11px;color:var(--muted);"></div>
+            <div id="updateResultBox" style="margin-top:8px;font-size:12px;display:none;"></div>
+            <div id="updateLogBox" style="display:none;margin-top:8px;background:var(--log-bg);border:1px solid var(--border);border-radius:6px;max-height:180px;overflow:auto;padding:8px;font-family:Consolas,monospace;font-size:11px;color:var(--muted);white-space:pre-wrap;word-break:break-all;"></div>
+        </div>
+
+        <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h2 style="margin:0;border:none;padding:0;">4. Log Kejadian, Screenshot & Klip</h2>
+                <button id="clearEventsBtn" class="btn-danger" style="padding:5px 10px;font-size:12px;">Hapus Log</button>
+            </div>
+            <div class="filter-bar" id="eventFilterBar">
+                <button class="filter-pill active" data-filter="all">Semua (0)</button>
+                <button class="filter-pill" data-filter="intruder">🚨 Penyusup (0)</button>
+                <button class="filter-pill" data-filter="unknown">⚠️ Asing (0)</button>
+                <button class="filter-pill" data-filter="courier">🛵 Kurir (0)</button>
+                <button class="filter-pill" data-filter="animal">🐾 Hewan (0)</button>
+                <button class="filter-pill" data-filter="known">✅ Dikenal (0)</button>
+            </div>
+            <div class="events-feed" id="eventsFeed">
+                <span style="font-size:12px;color:var(--muted);">Belum ada kejadian terekam.</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>5. Peringatan, Jadwal Siaga, Sirine & Telegram</h2>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600;">
+                    <input type="checkbox" id="alertMasterToggle">
+                    <span id="alertMasterLabel">Mode: Tanpa Peringatan</span>
+                </label>
+                <div style="font-size:12px;">
+                    Jeda (detik): <input type="number" id="alertCooldown" value="30" min="5" style="width:64px;min-width:64px;">
+                </div>
+            </div>
+
+            <div class="checkbox-group">
+                <label><input type="checkbox" id="trigIntruder" checked> Penyusup</label>
+                <label><input type="checkbox" id="trigUnknown" checked> Orang Asing</label>
+                <label><input type="checkbox" id="trigCourier" checked> Kurir</label>
+                <label><input type="checkbox" id="trigAnimal"> Hewan</label>
+                <label><input type="checkbox" id="trigKnown"> Orang Dikenal</label>
+            </div>
+
+            <details class="cfg-section">
+                <summary>⏰ Jadwal Siaga Otomatis (Siang Diam vs Malam Siaga)</summary>
+                <div class="form-grid" style="margin-top:8px;">
+                    <label style="grid-column:span 2;"><input type="checkbox" id="schedEnabled"> Aktifkan Jadwal Jam Siaga (di luar jam ini hanya catat log diam-diam)</label>
+                    <div>Mulai Siaga: <input type="time" id="schedStart" value="22:00"></div>
+                    <div>Selesai Siaga: <input type="time" id="schedEnd" value="06:00"></div>
+                </div>
+            </details>
+
+            <details class="cfg-section">
+                <summary>🔊 Sirine Peringatan & Sapaan Suara Otomatis</summary>
+                <div class="form-grid" style="margin-top:8px;">
+                    <label><input type="checkbox" id="sirenEnabled"> Sirine saat Penyusup terdeteksi</label>
+                    <label><input type="checkbox" id="courierTtsEnabled"> Sapaan suara saat Kurir datang</label>
+                    <input type="text" id="courierPhrase" placeholder="Kalimat sapaan kurir..." style="grid-column:span 2;">
+                    <button type="button" id="testAudioBtn" class="btn-secondary" style="grid-column:span 2;">🔊 Tes Sirine & Sapaan Suara</button>
+                </div>
+            </details>
+
+            <details class="cfg-section">
+                <summary>🤖 Bot Telegram Dua Arah (Foto, Klip Video & Perintah /cek)</summary>
+                <div class="form-grid" style="margin-top:8px;">
+                    <label style="grid-column:span 2;"><input type="checkbox" id="tgEnabled"> Aktifkan Bot Telegram 2-Arah</label>
+                    <input type="text" id="tgBotToken" placeholder="Bot Token dari @BotFather" style="grid-column:span 2;">
+                    <input type="text" id="tgChatId" placeholder="Chat ID Anda (kirim /start ke bot untuk cek ID)" style="grid-column:span 2;">
+                    <div style="grid-column:span 2;display:flex;gap:6px;align-items:center;">
+                        <input type="password" id="tgBotPassword" placeholder="Password Akses Bot (wajib /login &lt;password&gt; di Telegram)">
+                        <button type="button" class="btn-secondary" style="padding:8px 10px;font-size:12px;white-space:nowrap;" onclick="const inp=document.getElementById('tgBotPassword'); inp.type = inp.type==='password' ? 'text' : 'password'; this.innerText = inp.type==='password' ? '👁️' : '🙈';">👁️</button>
+                    </div>
+                    <div style="grid-column:span 2;color:var(--muted);font-size:11px;line-height:1.45;">
+                        Perintah bot di HP: <code>/login &lt;password&gt;</code>, <code>/cek</code> (foto live), <code>/siaga</code>, <code>/nonaktif</code>, <code>/status</code>, <code>/logout</code>
+                    </div>
+                </div>
+            </details>
+
+            <details class="cfg-section">
+                <summary>📧 Konfigurasi Email SMTP & Tes Kirim</summary>
+                <div class="form-grid" style="margin-top:8px;">
+                    <label style="grid-column:span 2;"><input type="checkbox" id="emailEnabled"> Aktifkan Notifikasi Email</label>
+                    <input type="text" id="emailHost" placeholder="smtp.gmail.com">
+                    <input type="number" id="emailPort" placeholder="587">
+                    <input type="text" id="emailUser" placeholder="Email Pengirim">
+                    <input type="password" id="emailPass" placeholder="App Password">
+                    <input type="text" id="emailTo" placeholder="Email Tujuan" style="grid-column:span 2;">
+                    <button type="button" id="testEmailBtn" class="btn-warning" style="grid-column:span 2;">✉️ Tes Kirim Email SMTP</button>
+                    <div id="testEmailStatus" style="grid-column:span 2;font-size:11.5px;display:none;line-height:1.45;"></div>
+                </div>
+            </details>
+
+            <details class="cfg-section">
+                <summary>💬 Konfigurasi WhatsApp Gateway</summary>
+                <div class="form-grid" style="margin-top:8px;">
+                    <label style="grid-column:span 2;"><input type="checkbox" id="waEnabled"> Aktifkan Notifikasi WhatsApp</label>
+                    <select id="waProvider">
+                        <option value="fonnte">Fonnte</option>
+                        <option value="callmebot">CallMeBot</option>
+                        <option value="custom">Custom Webhook</option>
+                    </select>
+                    <input type="text" id="waPhone" placeholder="No WA (62812...)">
+                    <input type="text" id="waApiKey" placeholder="API Key / Token">
+                    <input type="text" id="waApiUrl" placeholder="https://api.fonnte.com/send">
+                </div>
+            </details>
+
+            <details class="cfg-section">
+                <summary>🧹 Auto-Cleanup Penyimpanan SSD</summary>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                    <span>Hapus otomatis log &amp; klip &gt;</span>
+                    <input type="number" id="retentionDays" value="7" min="0" style="width:65px;min-width:65px;flex:0 0 65px;">
+                    <span>hari</span>
+                    <button type="button" id="manualCleanupBtn" class="btn-secondary" style="padding:5px 10px;font-size:11.5px;">Bersihkan Sekarang</button>
+                </div>
+            </details>
+
+            <button id="saveAlertConfigBtn" style="margin-top:10px;width:100%;">Simpan Semua Pengaturan</button>
+        </div>
+    </div>
+</div>
+
+<div id="mediaModal" onclick="if(event.target===this) closeMediaModal()">
+    <img id="modalImg" src="" alt="Preview" style="display:none;">
+    <video id="modalVideo" controls autoplay style="display:none;"></video>
+    <button class="btn-secondary" onclick="closeMediaModal()">Tutup Preview</button>
+</div>
+
+<script src="/libs/tf.min.js"></script>
+<script src="/libs/coco-ssd.min.js"></script>
+<script src="/libs/mobilenet.min.js"></script>
+<script src="/libs/face-api.min.js"></script>
+<script src="/libs/hls.min.js"></script>
+<script src="/libs/heic2any.min.js"></script>
+<script src="/libs/libheif.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

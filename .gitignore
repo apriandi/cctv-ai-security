@@ -1,0 +1,24 @@
+node_modules/
+dist-desktop/
+build/
+backups/
+*.log
+ffmpeg.exe
+yt-dlp.exe
+nul
+%TEMP%*
+.DS_Store
+
+# Data runtime & pribadi (tidak untuk repo publik)
+alert_config.json
+dataset_groups.json
+datasets_vectors.json
+events_log.json
+job_state.json
+saved_searches.json
+cameras.json
+public/datasets/
+public/hls/
+public/uploads/
+events/
+snapshots/

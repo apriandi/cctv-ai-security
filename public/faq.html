@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panduan & FAQ — AI CCTV Security</title>
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('ai_cctv_theme_v1') || 'midnight';
+                if (t !== 'midnight') document.documentElement.classList.add('theme-' + t);
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        :root {
+            --bg: #0f172a; --card: #1e293b; --border: #334155; --border2: #475569;
+            --text: #f8fafc; --muted: #94a3b8; --subtle: #cbd5e1;
+            --accent: #38bdf8; --btn: #2563eb; --btn-hover: #1d4ed8;
+        }
+        html.theme-light {
+            --bg: #eef2f7; --card: #ffffff; --border: #dbe3ec; --border2: #b9c6d4;
+            --text: #0f172a; --muted: #5b6b7f; --subtle: #334155;
+            --accent: #0284c7; --btn: #2563eb; --btn-hover: #1d4ed8;
+        }
+        html.theme-forest {
+            --bg: #04150c; --card: #0b2b18; --border: #1f5138; --border2: #2c6b4b;
+            --text: #ecfdf5; --muted: #86c9a8; --subtle: #c7f0da;
+            --accent: #34d399; --btn: #059669; --btn-hover: #047857;
+        }
+        html.theme-sunset {
+            --bg: #170b28; --card: #241040; --border: #3d2060; --border2: #553084;
+            --text: #f5e9ff; --muted: #c3a1e0; --subtle: #e3d0f7;
+            --accent: #e879f9; --btn: #9333ea; --btn-hover: #7e22ce;
+        }
+        body { background: var(--bg); color: var(--text); padding: 20px; }
+        .wrap { max-width: 860px; margin: 0 auto; }
+        header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        h1 { font-size: 20px; }
+        .topbar { display: flex; gap: 8px; align-items: center; }
+        .btn-back {
+            display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+            background: var(--btn); color: #fff; font-size: 13px; font-weight: 600;
+            padding: 8px 14px; border-radius: 8px;
+        }
+        .btn-back:hover { background: var(--btn-hover); }
+        .ui-select {
+            background: var(--card); color: var(--text);
+            border: 1px solid var(--border2); border-radius: 6px;
+            padding: 7px 10px; font-size: 13px; font-family: inherit;
+        }
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 12px; padding: 18px;
+        }
+        .faq-item { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; background: var(--bg); }
+        .faq-item summary { cursor: pointer; padding: 11px 14px; font-weight: 700; font-size: 14px; color: var(--text); list-style: none; display: flex; align-items: center; gap: 8px; }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::before { content: 'B8'; color: var(--accent); transition: transform .15s; }
+        .faq-item[open] summary::before { transform: rotate(90deg); }
+        .faq-item summary:hover { background: rgba(127,127,127,0.08); }
+        .faq-body { padding: 4px 14px 14px; font-size: 13.5px; color: var(--subtle); line-height: 1.65; }
+        .faq-body img { display: block; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; margin: 12px auto; background: #fff; }
+        .faq-body ol, .faq-body ul { padding-left: 20px; margin: 6px 0; }
+        .faq-body b { color: var(--text); }
+        .faq-body code { background: var(--bg); border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+        @media (max-width: 640px) {
+            body { padding: 10px; }
+            h1 { font-size: 17px; }
+            .faq-body { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <h1>❓ Panduan & FAQ — AI CCTV Security</h1>
+        <div class="topbar">
+            <select id="themeSelect" class="ui-select" title="Pilih tema tampilan">
+                <option value="midnight">🌙 Midnight</option>
+                <option value="light">☀️ Light</option>
+                <option value="forest">🌿 Forest</option>
+                <option value="sunset">🌅 Sunset</option>
+            </select>
+            <a class="btn-back" href="/">← Kembali ke Dashboard</a>
+        </div>
+    </header>
+    <div class="card">
+
+
+            <details class="faq-item">
+                <summary>Bagaimana cara menghubungkan CCTV / DVR saya?</summary>
+                <div class="faq-body">
+                    <ol>
+                        <li>Di DVR/NVR, buka menu <b>Main Stream</b> atau <b>Sub Stream</b> dan salin URL RTSP-nya.</li>
+                        <li>Di dashboard, buka tab <b>CCTV / DVR (RTSP)</b>, tempel URL tersebut, lalu klik <b>Hubungkan</b>.</li>
+                        <li>Stream otomatis diubah ke format HLS dan AI langsung mulai menganalisis 24/7.</li>
+                    </ol>
+                    <img src="/img/faq-cctv.svg" alt="Cara hubungkan CCTV" loading="lazy">
+                    <b>Tips:</b> gunakan Sub-Stream untuk preview ringan; Main-Stream memberi detail wajah lebih baik. Format umum: <code>rtsp://user:pass@IP:554/...</code>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Bagaimana menganalisis satu foto / gambar?</summary>
+                <div class="faq-body">
+                    <ol>
+                        <li>Buka tab <b>Foto / Gambar</b> di panel sumber.</li>
+                        <li>Pilih file gambar, lalu klik <b>Analisis Foto</b>.</li>
+                        <li>AI memindai <b>sekali saja</b> — semua wajah &amp; objek diberi kotak label, hasil lengkap tampil di panel <b>Hasil Analisis Foto</b>, dan event + screenshot tersimpan ke log kejadian.</li>
+                    </ol>
+                    <img src="/img/faq-photo.svg" alt="Cara analisis foto" loading="lazy">
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Bagaimana mendaftarkan wajah dari foto grup?</summary>
+                <div class="faq-body">
+                    <ol>
+                        <li>Di kartu <b>Dataset Pengenalan AI</b>, blok <b>"Tambah Dataset dari Foto Grup"</b>, pilih foto yang berisi banyak orang.</li>
+                        <li>Klik <b>Deteksi Wajah</b> — setiap wajah di-crop otomatis.</li>
+                        <li>Ketik nama di bawah tiap wajah. Wajah yang <b>mirip dataset lama</b> ditandai <b>"✅ Sudah terdaftar"</b> dan default tidak disimpan ulang.</li>
+                        <li>Klik <b>Simpan Wajah Berlabel</b> — tiap crop melewati audit kualitas lalu masuk dataset <b>Orang</b> + vektor AI.</li>
+                    </ol>
+                    <img src="/img/faq-group.svg" alt="Cara daftar wajah dari foto grup" loading="lazy">
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Apa itu "Target Live" dan bagaimana cara pakainya?</summary>
+                <div class="faq-body">
+                    <p>Target Live membatasi deteksi orang hanya pada nama yang Anda centang — cocok untuk mencari orang tertentu di live stream.</p>
+                    <ul>
+                        <li><b>Centang nama</b> → hanya orang itu yang dianggap "dikenal": kotak wajah biru + nama, memicu alarm/event/notifikasi.</li>
+                        <li>Orang yang dikenali tapi <b>bukan target</b> digambar kotak abu-abu <i>"non-target"</i> dan <b>tidak</b> memicu event.</li>
+                        <li><b>Semua kosong</b> → kembali ke mode normal, semua orang terdeteksi.</li>
+                    </ul>
+                    <img src="/img/faq-target.svg" alt="Cara pakai Target Live" loading="lazy">
+                    <p>Berlaku untuk semua sumber: CCTV, YouTube, video, webcam, screen share, dan foto.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Bagaimana mencari kemunculan seseorang di video (menit:detik)?</summary>
+                <div class="faq-body">
+                    <ol>
+                        <li>Upload video MP4 atau muat link YouTube terlebih dahulu.</li>
+                        <li>Di kartu <b>Pencarian Kemunculan</b>, pilih target dari dataset lalu klik <b>Pindai Video</b>.</li>
+                        <li>AI memindai frame per frame; setiap kemunculan target ditandai <b>timestamp</b> (menit:detik) + thumbnail.</li>
+                        <li>Klik thumbnail untuk melihat frame aslinya. Hasil tersimpan di <b>Riwayat Scan</b>.</li>
+                    </ol>
+                    <img src="/img/faq-scan.svg" alt="Cara scan video per menit detik" loading="lazy">
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Bagaimana mengganti tema dan layout tampilan?</summary>
+                <div class="faq-body">
+                    <p>Gunakan dua dropdown di pojok kanan header:</p>
+                    <ul>
+                        <li><b>Tema</b>: Midnight (gelap biru), Light (terang), Forest (hijau), Sunset (ungu).</li>
+                        <li><b>Layout</b>: Standar, Video Lebar, Simetris, Satu Kolom, atau Theater (video penuh di atas).</li>
+                    </ul>
+                    <p>Pilihan <b>otomatis tersimpan</b> — tetap aktif setelah refresh/restart. Di layar HP (&lt;640px) layout otomatis menyesuaikan menjadi satu kolom dan tab sumber bisa digeser.</p>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Aplikasi terasa lag / berat — apa solusinya?</summary>
+                <div class="faq-body">
+                    <ul>
+                        <li>Untuk CCTV, pakai <b>Sub-Stream</b> (bukan Main-Stream 1080p) — decode video jauh lebih ringan.</li>
+                        <li>Tutup tab browser lain yang menjalankan dashboard yang sama — tiap tab menjalankan AI-nya sendiri.</li>
+                        <li>Interval deteksi <b>otomatis menyesuaikan</b> dengan kecepatan CPU; saat tab diminimize, AI dijeda otomatis.</li>
+                        <li>Kurangi resolusi window browser atau tambah RAM/GPU jika masih berat.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Wajah blur dari CCTV tidak terdeteksi — normal?</summary>
+                <div class="faq-body">
+                    <p>Face detection butuh wajah minimal ~30–40px dan cukup detail. Wajah yang terlalu kecil, blur parah, atau terkompresi berat di bawah sub-stream bisa gagal dideteksi — ini batas model, bukan bug.</p>
+                    <ul>
+                        <li>Naikkan bitrate/kualitas stream di DVR.</li>
+                        <li>Foto referensi dataset harus <b>tajam</b> — audit otomatis menolak foto blur.</li>
+                        <li>Untuk uji coba, upload screenshot frame ke tab <b>Foto / Gambar</b>.</li>
+                        <li>Turunkan threshold kemiripan (toolbar) ke ~45–50 jika wajah terdeteksi tapi tidak dikenali.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="faq-item">
+                <summary>Notifikasi Telegram / Email tidak masuk?</summary>
+                <div class="faq-body">
+                    <ul>
+                        <li>Pastikan Bot Token &amp; Chat ID Telegram sudah diisi di kartu <b>Konfigurasi Alert Notifikasi</b>, lalu tes dengan tombol kirim pesan uji.</li>
+                        <li>Untuk Email, isi SMTP Host/Port/User/Password — port 465 pakai SSL, port 587 pakai STARTTLS.</li>
+                        <li>Periksa <b>Mode Notifikasi</b>: "Hanya Tertarik" hanya mengirim alert target; "Penuh" mengirim semua event.</li>
+                    </ul>
+                </div>
+            </details>
+    </div>
+</div>
+<script>
+(function () {
+    var themeSelect = document.getElementById('themeSelect');
+    var current = [...document.documentElement.classList].find(function(c){return c.indexOf('theme-')===0;}) || 'theme-midnight';
+    themeSelect.value = current.replace('theme-', '');
+    themeSelect.addEventListener('change', function () {
+        document.documentElement.classList.remove('theme-midnight','theme-light','theme-forest','theme-sunset');
+        if (themeSelect.value !== 'midnight') document.documentElement.classList.add('theme-' + themeSelect.value);
+        try { localStorage.setItem('ai_cctv_theme_v1', themeSelect.value); } catch (e) {}
+    });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+{
+  "face-api/tiny_face_detector_model-weights_manifest.json": {
+    "size": 2953,
+    "tag": "\"682e4e75d664c81819d83d2fa66b317c1dd2ee5de602f60db17b35dc03ebd5fc\""
+  },
+  "face-api/tiny_face_detector_model-shard1": {
+    "size": 193321,
+    "tag": "\"22ab7ad4cae84edb69591fbefc39b8e16ad777668bf73cfa3b0ab5a7223dd7aa\""
+  },
+  "face-api/ssd_mobilenetv1_model-weights_manifest.json": {
+    "size": 26548,
+    "tag": "\"964b8228c6a3006e38eed113d504a4ee3fe023842793ee38a5cc5dfee078b5a6\""
+  },
+  "face-api/ssd_mobilenetv1_model-shard1": {
+    "size": 4194304,
+    "tag": "\"0664be38cf2f0eab5e43938da0bb992780ca82ebc37782fa8160b7e9bf0137c6\""
+  },
+  "face-api/ssd_mobilenetv1_model-shard2": {
+    "size": 1422653,
+    "tag": "\"61c1fd1aef77fad4aad22c5eb78a9793c695de323f7e51c7c48f1dba10e05037\""
+  },
+  "face-api/face_landmark_68_model-weights_manifest.json": {
+    "size": 7889,
+    "tag": "\"7b2b59902ceef2a1942139033d9615cd00ef82a57efe913def1cc8299ff13e20\""
+  },
+  "face-api/face_landmark_68_model-shard1": {
+    "size": 356840,
+    "tag": "\"32584e1864893a0a3dec4a971eb01562ab3164dc25c6aa66e9f1ab0f69f5b307\""
+  },
+  "face-api/face_recognition_model-weights_manifest.json": {
+    "size": 18303,
+    "tag": "\"d5c0564e4e04ce7768488f225f35a2dab69e960df6f055dc5e5d65ad31da749b\""
+  },
+  "face-api/face_recognition_model-shard1": {
+    "size": 4194304,
+    "tag": "\"3ab32332f2c27d3f57f2bf80c38dbd842ead59fc42b8c815bedb7d4c252f673e\""
+  },
+  "face-api/face_recognition_model-shard2": {
+    "size": 2249728,
+    "tag": "\"6dec3b7923b71791cf7ac9b8cd457c7427b55f9b8f5b5523130d0eedb16d4264\""
+  },
+  "coco-ssd/model.json": {
+    "size": 527315,
+    "tag": "\"6e7354df6566124ad801a9840f52da87\""
+  },
+  "coco-ssd/group1-shard1of5": {
+    "size": 4194304,
+    "tag": "\"63b4e75b36e08e74a11414e8bba72358\""
+  },
+  "coco-ssd/group1-shard2of5": {
+    "size": 4194304,
+    "tag": "\"ebfaa856fb0139ae4ef5f1a6ede6edf9\""
+  },
+  "coco-ssd/group1-shard3of5": {
+    "size": 4194304,
+    "tag": "\"5ef3201ece11fad32b20217097f6c07d\""
+  },
+  "coco-ssd/group1-shard4of5": {
+    "size": 4194304,
+    "tag": "\"cc2de61ee4009a50c5948666ecc742a6\""
+  },
+  "coco-ssd/group1-shard5of5": {
+    "size": 1257312,
+    "tag": "\"7d2c1186645756b1b42555133a8d7532\""
+  },
+  "arcface/det_500m.onnx": {
+    "size": 2524817,
+    "tag": "\"a26b579b20f8a6fa1d142901cb61b82d68ac289d472f84aa9d3312bc1f150206\""
+  },
+  "arcface/w600k_mbf.onnx": {
+    "size": 13616099,
+    "tag": "\"bfe2e6f727fdf231f3a609be3748515682934f1418c65cc481226e55f09d8d9e\""
+  }
+}

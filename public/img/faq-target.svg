@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" font-family="Segoe UI, sans-serif">
+  <rect width="640" height="280" fill="#f8fafc"/>
+  <text x="320" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Target Live — Cari Orang Tertentu</text>
+
+  <!-- mock video -->
+  <rect x="30" y="60" width="330" height="180" rx="10" fill="#0f172a" stroke="#334155"/>
+  <rect x="70" y="110" width="70" height="60" rx="4" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+  <rect x="170" y="105" width="75" height="65" rx="4" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <rect x="270" y="115" width="65" height="55" rx="4" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <text x="105" y="195" text-anchor="middle" font-size="11" fill="#38bdf8">👤 Andi (target)</text>
+  <text x="207" y="195" text-anchor="middle" font-size="10" fill="#94a3b8">👤 Budi · non-target</text>
+  <text x="302" y="195" text-anchor="middle" font-size="10" fill="#94a3b8">👤 non-target</text>
+  <circle cx="55" cy="80" r="10" fill="#ef4444"/>
+  <text x="55" y="84" text-anchor="middle" font-size="9" fill="#fff">!</text>
+
+  <!-- checkbox panel -->
+  <rect x="390" y="60" width="220" height="180" rx="10" fill="#fff" stroke="#cbd5e1"/>
+  <text x="500" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">🎯 Target Live</text>
+  <rect x="415" y="105" width="16" height="16" rx="3" fill="#2563eb"/>
+  <path d="M417 113 l4 4 l7 -8" stroke="#fff" stroke-width="2" fill="none"/>
+  <text x="440" y="118" font-size="12" fill="#0f172a">Andi</text>
+  <rect x="415" y="135" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="440" y="148" font-size="12" fill="#64748b">Budi</text>
+  <rect x="415" y="165" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="440" y="178" font-size="12" fill="#64748b">Citra</text>
+  <text x="500" y="215" text-anchor="middle" font-size="10" fill="#64748b">Hanya nama yang dicentang</text>
+  <text x="500" y="230" text-anchor="middle" font-size="10" fill="#64748b">yang memicu alarm &amp; event</text>
+
+  <rect x="30" y="260" width="580" height="16" rx="6" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="320" y="272" text-anchor="middle" font-size="10" fill="#3730a3">Kosongkan semua centang = deteksi semua orang (mode normal)</text>
+</svg>

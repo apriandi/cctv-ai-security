@@ -1,0 +1,49 @@
+{
+  "enabled": true,
+  "cooldownSeconds": 30,
+  "retentionDays": 7,
+  "triggers": {
+    "intruder": true,
+    "unknown": true,
+    "courier": true,
+    "animal": true,
+    "known": true
+  },
+  "schedule": {
+    "enabled": false,
+    "startTime": "22:00",
+    "endTime": "06:00"
+  },
+  "audio": {
+    "sirenEnabled": false,
+    "courierTtsEnabled": false,
+    "courierPhrase": "Halo kurir, silakan letakkan paket di teras. Terima kasih."
+  },
+  "telegram": {
+    "enabled": false,
+    "botToken": "",
+    "chatId": "",
+    "botPassword": ""
+  },
+  "email": {
+    "enabled": false,
+    "host": "smtp.hostinger.com",
+    "port": "587",
+    "user": "",
+    "pass": "",
+    "to": ""
+  },
+  "whatsapp": {
+    "enabled": false,
+    "provider": "fonnte",
+    "phone": "",
+    "apiKey": "",
+    "apiUrl": "https://api.fonnte.com/send"
+  },
+  "aiImage": {
+    "enabled": true,
+    "provider": "pollinations",
+    "apiKey": "",
+    "model": "black-forest-labs/flux.2-flex"
+  }
+}
